@@ -121,6 +121,7 @@ export async function render({ app, main, params, sigueVigente }) {
     pend[pid] = { ...(pend[pid] || {}), [campo]: valor };
     actualizarFila(pid);
     pintarPie();
+    pintarCabecera();
     guardarLuego();
   }
 
@@ -128,11 +129,34 @@ export async function render({ app, main, params, sigueVigente }) {
     if (!j) crearBase();
     j = fusionar(j, cambios);
     pendOtros = fusionar(pendOtros, cambios);
+    pintarCabecera();
+  }
+
+  // Deja la planilla como si nunca se hubiera abierto (sin guardar nada pendiente).
+  function olvidarPlanilla() {
+    j = null;
+    pend = {};
+    pendOtros = {};
+    baseNueva = false;
+    editando.salida = false;
+    editando.vuelta = false;
+    app.cache.delete(id);
   }
 
   // Cambios que llegan de otro equipo (ej. la PC mientras se usa la tablet)
+  let estabaGuardada = false; // la base ya mandó esta planilla al menos una vez
+  let borrada = false;        // se borró desde este equipo
   const dejarDeEscuchar = app.store.escucharJornada(id, (remoto) => {
-    if (!remoto) return;
+    if (!remoto) {
+      // La borraron desde otro equipo: vuelve a empezar, con la carga sugerida.
+      if (!estabaGuardada || borrada) return;
+      estabaGuardada = false;
+      olvidarPlanilla();
+      toast('Esta planilla se borró desde otro equipo');
+      irA('salida');
+      return;
+    }
+    estabaGuardada = true;
     const antes = estado(j);
     j = fusionar(fusionar(remoto, { items: pend }), pendOtros);
     app.cache.set(id, remoto);
@@ -159,6 +183,7 @@ export async function render({ app, main, params, sigueVigente }) {
           '<p class="sub">' + capitalizar(fechaLarga(fecha)) + ' <span id="pildora-estado"></span></p>' +
         '</div>' +
         '<div class="acciones">' +
+          '<button class="btn btn-sec btn-chico btn-borrar" id="btn-borrar" hidden>' + ico('borrar') + '<span>Borrar planilla</span></button>' +
           '<button class="btn btn-sec btn-chico" id="btn-imprimir">' + ico('imprimir') + '<span>Imprimir</span></button>' +
         '</div>' +
       '</div>' +
@@ -178,6 +203,7 @@ export async function render({ app, main, params, sigueVigente }) {
 
   function pintarCabecera() {
     $('#pildora-estado').innerHTML = pildoraEstado(estado(j));
+    $('#btn-borrar').hidden = !j; // sin nada guardado no hay qué borrar
   }
 
   function pintarTabs() {
@@ -632,6 +658,28 @@ export async function render({ app, main, params, sigueVigente }) {
     pintarTodo();
   }
 
+  // Para una planilla abierta sin querer, o un reparto que al final no salió:
+  // se borra entera y el día queda como si no se hubiera abierto.
+  async function borrarPlanilla() {
+    if (!j) return;
+    const t = totales(j);
+    const aviso = cerrada()
+      ? ' Está <b>cerrada</b>: lo vendido ese día deja de contar para la carga sugerida.'
+      : salidaConfirmada() ? ' Ya tiene la salida confirmada (' + fmt(t.salida) + ' unidades).' : '';
+    const ok = await confirmar('Borrar planilla',
+      'Se borra toda la planilla de <b>' + esc(reparto.nombre) + '</b> del ' + esc(fechaLarga(fecha)) +
+      ': salida, recarga, vuelta, datos del reparto y notas.' + aviso +
+      ' Queda como si no se hubiera abierto. <b>No se puede deshacer.</b>',
+      'Borrar planilla');
+    if (!ok) return;
+    borrada = true;
+    dejarDeEscuchar && dejarDeEscuchar();
+    olvidarPlanilla();
+    app.borrar(id); // sin esperar: sin señal se borra cuando vuelve internet
+    toast('Planilla borrada', 'bien');
+    location.hash = fecha === hoyISO() ? '#/' : '#/hoy/' + fecha;
+  }
+
   async function pegarFacturacion() {
     const r = await dialogo({
       titulo: 'Pegar facturación',
@@ -722,6 +770,7 @@ export async function render({ app, main, params, sigueVigente }) {
     else if (a === 'listo-vuelta') listo('vuelta');
     else if (t.id === 'btn-pegar') pegarFacturacion();
     else if (t.id === 'btn-imprimir') imprimir();
+    else if (t.id === 'btn-borrar') borrarPlanilla();
   });
 
   raiz.addEventListener('input', (e) => {

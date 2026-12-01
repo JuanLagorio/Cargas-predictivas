@@ -311,6 +311,8 @@ input.corto { width: 90px; }
 .volver { display: inline-flex; align-items: center; gap: 4px; color: var(--gris); text-decoration: none; font-weight: 700; font-size: .9rem; margin-bottom: 6px; min-height: 32px; }
 .volver:hover { color: var(--tinta); }
 .acciones { display: flex; gap: 8px; }
+.btn-borrar { color: var(--rojo); }
+.btn-borrar:hover { border-color: var(--rojo); }
 .selector-fecha { display: flex; align-items: center; gap: 8px; }
 .selector-fecha input { min-width: 150px; }
 
@@ -531,7 +533,7 @@ input.corto { width: 90px; }
   .ref-control { justify-content: flex-start; }
   .tab-grilla { margin-left: 0; }
   /* en el celular no se imprime: se gana una fila */
-  .jornada .acciones { display: none; }
+  .jornada #btn-imprimir { display: none; }
   .main { padding-top: 14px; }
   .encabezado { margin-bottom: 10px; }
   .ayuda-paso { font-size: .88rem; }

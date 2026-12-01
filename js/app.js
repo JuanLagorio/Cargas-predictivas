@@ -111,6 +111,25 @@ export const app = {
     }
   },
 
+  // Borra la planilla de un día entero, como si nunca se hubiera abierto.
+  // Sin señal queda anotado en el equipo y se borra cuando vuelve internet.
+  async borrar(id) {
+    this.cache.delete(id);
+    this.pendientes++;
+    pintarGuardado();
+    try {
+      await this.store.borrarJornada(id);
+      this.error = false;
+    } catch (e) {
+      this.error = true;
+      console.error(e);
+      toast(mensajeError(e), 'mal');
+    } finally {
+      this.pendientes--;
+      pintarGuardado();
+    }
+  },
+
   async guardarConfig(cfg) {
     // Firebase guarda hasta 1 MB por documento (las fotos van adentro de la configuración)
     if (JSON.stringify(cfg).length > 950000) {
