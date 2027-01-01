@@ -3,7 +3,7 @@ import { LocalStore, FirebaseStore, fusionar } from './store.js';
 import { generarDemo } from './demo.js';
 import { hoyISO, sumarDias, rangosFaltantes, unirRangos } from './util.js';
 import { rangoAnioAnterior } from './predict.js';
-import { leerVentas } from './ventas.js';
+import { leerVentas, entrarVentas, salirVentas, esFaltaDePermiso } from './ventas.js';
 import { ico, toast } from './ui.js';
 import * as vistaHoy from './views/hoy.js';
 import * as vistaJornada from './views/jornada.js';
@@ -78,8 +78,11 @@ export const app = {
   async ventasRegistradas(fecha, repartoId) {
     if (!this.store || this.store.modo !== 'firebase') return null;
     try {
-      return await leerVentas(fecha, this.reparto(repartoId), this.config.productos);
+      const r = await leerVentas(fecha, this.reparto(repartoId), this.config.productos);
+      this.ventasSinPermiso = false;
+      return r;
     } catch (e) {
+      this.ventasSinPermiso = esFaltaDePermiso(e);
       console.warn('Registro de Ventas:', e);
       return null;
     }
@@ -157,6 +160,7 @@ export const app = {
       location.reload();
       return;
     }
+    await salirVentas();
     await window.firebase.auth().signOut();
     location.hash = '';
     location.reload();
@@ -294,7 +298,10 @@ function prepararIngreso() {
     btn.disabled = true;
     btn.textContent = 'Ingresando…';
     try {
-      await window.firebase.auth().signInWithEmailAndPassword($('ingreso-email').value.trim(), $('ingreso-clave').value);
+      const email = $('ingreso-email').value.trim();
+      const clave = $('ingreso-clave').value;
+      await window.firebase.auth().signInWithEmailAndPassword(email, clave);
+      entrarVentas(email, clave);
     } catch (err) {
       const c = (err && err.code) || '';
       $('ingreso-error').textContent = c.includes('network')

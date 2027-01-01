@@ -5,7 +5,7 @@
 // Registro de Ventas es otro proyecto de Firebase (registroventas-a667e):
 //   jornadas/{id}        { fecha: 'AAAA-MM-DD', nombreReparto, vendedor, finalizado, eliminada? }
 //   jornadas/{id}/ventas { cliente, items: [{ producto, cantidad, precioUnitario }], total }
-// Se lee con un usuario anónimo, igual que la app de ventas (sus reglas lo permiten).
+// Se entra con la misma cuenta y contraseña que en este programa, que también está creada allá.
 // Solo se lee: desde acá nunca se escribe nada allá.
 
 import { normalizar } from './util.js';
@@ -119,14 +119,46 @@ export function sumarVentas(ventas, productos) {
 
 // ── Lectura ────────────────────────────────────────────────────────────────
 let conexion = null;
+let entrando = null;
+
+function appVentas() {
+  const fb = window.firebase;
+  return fb.apps.find((a) => a.name === 'ventas') || fb.initializeApp(CONFIG, 'ventas');
+}
+
+// Al ingresar al programa se entra también a Registro de Ventas, con lo mismo.
+// Si allá no está esa cuenta no traba nada: solo no se ven las ventas.
+export function entrarVentas(email, clave) {
+  conexion = null;
+  entrando = (async () => appVentas().auth().signInWithEmailAndPassword(email, clave))()
+    .catch((e) => console.warn('Registro de Ventas no aceptó la cuenta:', e && e.code));
+  return entrando;
+}
+
+export async function salirVentas() {
+  conexion = null;
+  try { await appVentas().auth().signOut(); } catch (e) { console.warn('Registro de Ventas:', e); }
+}
+
+// ¿Falló porque esta sesión no tiene permiso allá? (y no por internet)
+export function esFaltaDePermiso(e) {
+  return ['permission-denied', 'auth/operation-not-allowed', 'auth/admin-restricted-operation'].includes(e && e.code);
+}
+
+// Quién entró antes en este equipo (o null).
+function usuario(app) {
+  return new Promise((ok, mal) => {
+    const dejar = app.auth().onAuthStateChanged((u) => { setTimeout(() => dejar()); ok(u); }, mal);
+  });
+}
 
 function conectar() {
   if (!conexion) {
     conexion = (async () => {
-      const fb = window.firebase;
-      const app = fb.apps.find((a) => a.name === 'ventas') || fb.initializeApp(CONFIG, 'ventas');
-      // Si ya entró antes en este equipo, Firebase devuelve el mismo usuario anónimo.
-      await app.auth().signInAnonymously();
+      await entrando;
+      const app = appVentas();
+      // Equipos que todavía no volvieron a ingresar: como antes, hasta que allá se pida contraseña.
+      if (!(await usuario(app))) await app.auth().signInAnonymously();
       return app.firestore();
     })();
     conexion.catch(() => { conexion = null; }); // sin internet: se reintenta la próxima vez

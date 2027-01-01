@@ -452,7 +452,12 @@ export async function render({ app, main, params, sigueVigente }) {
   function pintarVentas() {
     const cont = $('#ventas-rv');
     const aca = paso === 'grilla' || (paso === 'control' && salidaConfirmada());
-    if (!rv || !aca) { cont.innerHTML = ''; return; }
+    if (!rv || !aca) {
+      cont.innerHTML = aca && app.ventasSinPermiso
+        ? '<div class="aviso">' + ico('info') + '<p>Para ver lo anotado en <b>Registro de Ventas</b>, cerrá sesión en Ajustes y volvé a entrar con tu contraseña. Es una sola vez en este equipo.</p></div>'
+        : '';
+      return;
+    }
     if (!hayVentas()) {
       cont.innerHTML = paso === 'control'
         ? '<p class="nota-rv sutil">Registro de Ventas no tiene ventas anotadas de ' + esc(reparto.nombre) + ' este día.</p>' : '';
@@ -479,7 +484,8 @@ export async function render({ app, main, params, sigueVigente }) {
   async function cargarVentas() {
     if (paso !== 'control' && paso !== 'grilla') return;
     const r = await app.ventasRegistradas(fecha, repartoId);
-    if (!r || !sigueVigente()) return; // sin conexión: queda lo que había
+    if (!sigueVigente()) return;
+    if (!r) { if (app.ventasSinPermiso) pintarVentas(); return; } // sin conexión: queda lo que había
     rv = r;
     pintarVentas();
     raiz.querySelectorAll('#lista [data-id]').forEach((el) => actualizarFila(el.dataset.id));
