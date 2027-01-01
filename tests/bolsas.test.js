@@ -52,7 +52,7 @@ test('sin bolsas da los mismos totales; sin planilla no rompe', () => {
   assert.deepEqual(conPaquetes({ id: 'x' }), { id: 'x' });
 });
 
-test('el resumen del panel va en paquetes y la hoja impresa queda como estaba', async () => {
+test('resumen del panel y hoja impresa: la fila con el peso anotado y el total en paquetes', async () => {
   const j = jornada();
   const app = {
     cache: new Map([['2026-12-28_r3', j]]),
@@ -64,9 +64,12 @@ test('el resumen del panel va en paquetes y la hoja impresa queda como estaba', 
   };
   const carga = await datosHoja(app, '2026-12-28', 'r3');
   assert.match(resumenHoja(carga), /^23 unidades · 3 productos/);
-  assert.equal(carga.tot.salida, 27720);
+  const papel = htmlHojas([carga]);
+  assert.match(papel, /3 · 23 unidades/);
+  assert.match(papel, /<td class="c-carga">23000<\/td>/);
+  assert.match(papel, /Total<\/th><td class="c-carga">23<\/td>/);
   const final = await datosHoja(app, '2026-12-28', 'r3', 'completa');
   assert.equal(resumenHoja(final), 'Salió 23 · recarga +2 · volvió 6 · diferencia 19');
-  assert.deepEqual([final.tot.salida, final.tot.vuelta, final.tot.diferencia], [27720, 11505, 16217]);
-  assert.match(htmlHojas([carga]), /23000/);
+  assert.match(htmlHojas([final]), /Total<\/th><td class="c-n">23<\/td><td class="c-n">\+2<\/td><td class="c-n">6<\/td><td class="c-n">19<\/td>/);
+  assert.match(htmlHojas([final]), /11500/);
 });

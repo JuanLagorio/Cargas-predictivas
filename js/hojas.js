@@ -95,11 +95,10 @@ export async function datosHoja(app, fecha, repartoId, modo = 'carga') {
   });
 
   const conVentas = filas.some((f) => f.registrado != null);
-  const suma = (k) => filas.reduce((a, f) => a + n0(f[k]), 0);
+  // Los totales cuentan las bolsas por paquete; en la fila queda el peso anotado.
+  const suma = (k) => filas.reduce((a, f) => a + enPaquetes(f.p.id, n0(f[k])), 0);
+  const [salida, recarga, vuelta] = [suma('salida'), suma('recarga'), suma('vuelta')];
   const conSalida = filas.filter((f) => n0(f.salida) > 0).length;
-  // Para el resumen en pantalla, con las bolsas contadas por paquete.
-  const sumaPaq = (k) => filas.reduce((a, f) => a + enPaquetes(f.p.id, n0(f[k])), 0);
-  const paq = { salida: sumaPaq('salida'), recarga: sumaPaq('recarga'), vuelta: sumaPaq('vuelta') };
   return {
     fecha,
     modo: completa ? 'completa' : 'carga',
@@ -112,12 +111,11 @@ export async function datosHoja(app, fecha, repartoId, modo = 'carga') {
     conSalida,
     conVentas,
     filas,
-    paq,
     tot: {
-      salida: suma('salida'),
-      recarga: suma('recarga'),
-      vuelta: completa ? suma('vuelta') : null,
-      diferencia: completa ? suma('diferencia') : null,
+      salida,
+      recarga,
+      vuelta: completa ? vuelta : null,
+      diferencia: completa ? salida + recarga - vuelta : null,
       registrado: conVentas ? suma('registrado') : null
     }
   };
@@ -270,11 +268,11 @@ export function imprimirHojas(contenedor, hojas) {
 
 export function resumenHoja(h) {
   if (h.completa) {
-    return 'Salió ' + fmt(h.paq.salida) + (h.paq.recarga ? ' · recarga +' + fmt(h.paq.recarga) : '') +
-      ' · volvió ' + fmt(h.paq.vuelta) + ' · diferencia ' + fmt(h.paq.salida + h.paq.recarga - h.paq.vuelta);
+    return 'Salió ' + fmt(h.tot.salida) + (h.tot.recarga ? ' · recarga +' + fmt(h.tot.recarga) : '') +
+      ' · volvió ' + fmt(h.tot.vuelta) + ' · diferencia ' + fmt(h.tot.diferencia);
   }
   if (h.sinDatos) return 'sin historial: Salida en blanco';
   const est = h.estado === 'cerrada' ? 'jornada ya cerrada'
     : h.confirmada ? 'salida confirmada' : 'salida sugerida, todavía sin confirmar';
-  return fmt(h.paq.salida) + ' unidades · ' + h.conSalida + ' productos · ' + est;
+  return fmt(h.tot.salida) + ' unidades · ' + h.conSalida + ' productos · ' + est;
 }

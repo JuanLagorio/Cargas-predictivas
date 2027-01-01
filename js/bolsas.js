@@ -4,7 +4,7 @@
 // paquete de 11,5 kg) o con el kilo redondeado (12). Sumado tal cual parecían
 // miles de unidades: para los TOTALES cada anotación se pasa a paquetes.
 //
-// Lo guardado no cambia, ni lo que se ve en los casilleros, ni la carga sugerida.
+// Lo guardado no cambia, ni los casilleros, ni la fila de cada producto, ni la carga sugerida.
 
 // Kilos que pesa un paquete, según las ventas de diciembre de 2026
 // (los grandes van de 9,7 a 12,5 kg y los chicos de 4,4 a 5).

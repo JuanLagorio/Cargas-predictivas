@@ -3,6 +3,7 @@ import { esc, fmt, fmtSigno, num, normalizar, capitalizar, fechaLarga, fechaCort
   sumarDias, debounce, jornadaId, DIAS_PLURAL, diaSemana, hoyISO } from '../util.js';
 import { estado, totales, controlFacturacion, filaProducto, cargado, tieneMovimiento } from '../calc.js';
 import { predecirJornada } from '../predict.js';
+import { conPaquetes, enPaquetes } from '../bolsas.js';
 import { leerFacturacion } from '../importar.js';
 import { ordenarProductos } from '../catalogo.js';
 import { fusionar } from '../store.js';
@@ -488,11 +489,11 @@ export async function render({ app, main, params, sigueVigente }) {
   // ── Pie con totales y el botón del paso ──────────────────────────────────
   function pintarPie() {
     const pie = $('#pie');
-    const t = totales(j);
+    const t = totales(conPaquetes(j));
     let texto = '', boton = '';
     if (paso === 'salida' || (paso === 'grilla' && !salidaConfirmada())) {
       let tot = 0, prods = 0;
-      productos.forEach((p) => { const v = salidaMostrada(p.id) || 0; tot += v; if (v > 0) prods++; });
+      productos.forEach((p) => { const v = salidaMostrada(p.id) || 0; tot += enPaquetes(p.id, v); if (v > 0) prods++; });
       if (!salidaConfirmada()) {
         texto = '<b>' + fmt(tot) + '</b> unidades · ' + prods + ' productos';
         boton = '<button class="btn btn-primario" data-accion="confirmar-salida">' + ico('ok') + 'Confirmar salida</button>';
@@ -578,7 +579,7 @@ export async function render({ app, main, params, sigueVigente }) {
   // ── Acciones de cada paso ────────────────────────────────────────────────
   async function confirmarSalida() {
     let tot = 0, prods = 0;
-    productos.forEach((p) => { const v = salidaMostrada(p.id) || 0; tot += v; if (v > 0) prods++; });
+    productos.forEach((p) => { const v = salidaMostrada(p.id) || 0; tot += enPaquetes(p.id, v); if (v > 0) prods++; });
     const ok = await confirmar('Confirmar salida',
       'Salen <b>' + fmt(tot) + '</b> unidades de ' + prods + ' productos. Si después hace falta corregir algo, se puede con <b>Editar salida</b>.',
       'Confirmar salida');
@@ -662,7 +663,7 @@ export async function render({ app, main, params, sigueVigente }) {
   // se borra entera y el día queda como si no se hubiera abierto.
   async function borrarPlanilla() {
     if (!j) return;
-    const t = totales(j);
+    const t = totales(conPaquetes(j));
     const aviso = cerrada()
       ? ' Está <b>cerrada</b>: lo vendido ese día deja de contar para la carga sugerida.'
       : salidaConfirmada() ? ' Ya tiene la salida confirmada (' + fmt(t.salida) + ' unidades).' : '';
