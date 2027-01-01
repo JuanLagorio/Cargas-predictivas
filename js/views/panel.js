@@ -1,6 +1,7 @@
 // ── Panel de control (pensado para la PC, también anda en tablet) ──────────
 import { hoyISO, sumarDias, fechaCorta, capitalizar, esc, fmt, fmtSigno, pct, lunesDe, deISO } from '../util.js';
 import { estado, totales, vueltaContada, ESTADOS } from '../calc.js';
+import { conPaquetes } from '../bolsas.js';
 import { evaluar } from '../predict.js';
 import { ico, pildoraEstado, toast } from '../ui.js';
 import { datosHoja, imprimirHojas, resumenHoja } from '../hojas.js';
@@ -190,10 +191,11 @@ export async function render({ app, main, sigueVigente }) {
     const difs = [];
     const porProducto = {};
     contadas.forEach((j) => {
-      const t = totales(j);
+      const enPaq = conPaquetes(j);
+      const t = totales(enPaq);
       vendido += t.vendido; recarga += t.recarga; vuelta += t.vuelta; salida += t.salida;
-      t.diferencias.forEach((d) => difs.push({ j, ...d }));
-      Object.entries(j.items || {}).forEach(([pid, it]) => {
+      totales(j).diferencias.forEach((d) => difs.push({ j, ...d }));
+      Object.entries(enPaq.items || {}).forEach(([pid, it]) => {
         const v = (Number(it.salida) || 0) + (Number(it.recarga) || 0) - (Number(it.vuelta) || 0);
         if (v > 0) porProducto[pid] = (porProducto[pid] || 0) + v;
       });
@@ -218,7 +220,7 @@ export async function render({ app, main, sigueVigente }) {
     });
     const filasSemana = Object.keys(semanas).sort().reverse().map((s) => {
       const e = evaluar(semanas[s]);
-      const tt = semanas[s].map(totales);
+      const tt = semanas[s].map((j) => totales(conPaquetes(j)));
       const suma = (k) => tt.reduce((a, t) => a + t[k], 0);
       const d = deISO(s);
       return '<tr><th scope="row">Semana del ' + d.getDate() + '/' + (d.getMonth() + 1) + '</th>' +

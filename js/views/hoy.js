@@ -1,6 +1,7 @@
 // ── Hoy: los repartos del día y en qué paso está cada uno ──────────────────
 import { hoyISO, sumarDias, fechaLarga, fechaCorta, capitalizar, esc, fmt, jornadaId } from '../util.js';
 import { estado, totales, controlFacturacion, ESTADOS } from '../calc.js';
+import { conPaquetes } from '../bolsas.js';
 import { ico, pildoraEstado, pildoraControl } from '../ui.js';
 
 const ACCION = {
@@ -13,7 +14,7 @@ const ACCION = {
 
 function pasos(j) {
   const p = (j && j.pasos) || {};
-  const t = totales(j);
+  const t = totales(conPaquetes(j));
   const items = [
     ['Salida', !!p.salida],
     ['Recarga', !!p.salida && t.recarga > 0, t.recarga ? '+' + t.recarga : ''],
@@ -28,7 +29,7 @@ function pasos(j) {
 function tarjeta(app, r, fecha) {
   const j = app.cache.get(jornadaId(fecha, r.id));
   const e = estado(j);
-  const t = totales(j);
+  const t = totales(conPaquetes(j));
   const ctrl = controlFacturacion(j);
   const href = '#/j/' + fecha + '/' + encodeURIComponent(r.id);
   const cifras = j && j.pasos && j.pasos.salida

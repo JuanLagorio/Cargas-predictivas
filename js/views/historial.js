@@ -1,6 +1,7 @@
 // ── Historial: planillas anteriores y movimiento por producto ──────────────
 import { hoyISO, sumarDias, fechaCorta, capitalizar, esc, fmt, deISO, aISO } from '../util.js';
 import { estado, totales, controlFacturacion, vueltaContada, filaProducto } from '../calc.js';
+import { conPaquetes } from '../bolsas.js';
 import { ordenarProductos } from '../catalogo.js';
 import { ico, pildoraEstado, pildoraControl } from '../ui.js';
 
@@ -47,7 +48,7 @@ export async function render({ app, main, sigueVigente }) {
           '<th scope="col" class="num">Salió</th><th scope="col" class="num">Recarga</th><th scope="col" class="num">Volvió</th><th scope="col" class="num">Vendió</th>' +
           (conFact ? '<th scope="col">Facturación</th>' : '') + '</tr></thead><tbody>' +
           js.map((j) => {
-            const t = totales(j);
+            const t = totales(conPaquetes(j));
             const href = '#/j/' + j.fecha + '/' + encodeURIComponent(j.repartoId);
             return '<tr data-href="' + href + '"><th scope="row"><a href="' + href + '">' + capitalizar(fechaCorta(j.fecha)) + '</a></th>' +
               '<td>' + esc(app.reparto(j.repartoId).nombre) + '</td>' +
