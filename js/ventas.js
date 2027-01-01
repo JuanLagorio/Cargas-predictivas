@@ -72,7 +72,7 @@ const CODIGOS = {
   'Toalla Intercalada 20x23 (caja 4800 u.)': '839',
   'Servilleta de Bocadillo (caja 6000 u.)': '128',
   'Rollo Cocina 200 Hojas (funda 12 rollos)': '89',
-  'Servilleta de Mesa 30x29,5 (36 paq. x 50)': '1185',
+  'Servilleta de Mesa 30x29,5 (36 paq. x 50)': '1310',
   'Servilletas de Mesa 22x21 (72 paq. x 50)': '729',
   'Papel Higiénico Doble Hoja (funda 64 rollos x 30m)': '106',
   'Papel Higiénico Jumbo 500 (funda 8 rollos)': '104'

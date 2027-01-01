@@ -9,6 +9,7 @@
 // nombre + medida o por su código. Recarga, vuelta y facturado pueden ir vacíos.
 
 import { normalizar, num, jornadaId, idAleatorio } from './util.js';
+import { codigoActual } from './catalogo.js';
 
 export function claveProducto(p) {
   return normalizar(p.nombre + ' ' + (p.medida || ''));
@@ -18,7 +19,7 @@ export function buscarProducto(texto, productos) {
   const t = normalizar(texto);
   if (!t) return null;
   // primero por código (el de la grilla y la facturación), después por nombre
-  const cod = String(texto).trim().split(/[\s/_]/)[0];
+  const cod = codigoActual(String(texto).trim().split(/[\s/_]/)[0]);
   let p = /^\d+$/.test(cod) ? productos.find((x) => x.codigo === cod) : null;
   if (p) return p;
   p = productos.find((x) => normalizar(x.id) === t || claveProducto(x) === t);

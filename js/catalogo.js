@@ -89,10 +89,17 @@ const GRILLA = [
   ['729',  'Servilletas 21 × 22 (72 paq.)',      '',      'papeles',  'servilleta-mesa-22x21']
 ];
 
+// Productos a los que la facturación les cambió el código (el de antes → el de ahora). Por
+// dentro siguen con el de la grilla, así no se pierde lo que ya está cargado.
+const CAMBIARON = { 1185: '1310' };
+export function codigoActual(codigo) {
+  return CAMBIARON[codigo] || codigo;
+}
+
 export function productosIniciales() {
   return GRILLA.map(([codigo, nombre, medida, cat, foto], i) => ({
     id: 'c' + codigo,
-    codigo,
+    codigo: codigoActual(codigo),
     nombre,
     medida,
     cat,

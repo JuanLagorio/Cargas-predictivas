@@ -16,7 +16,9 @@ test('el catálogo es el de la grilla: 64 productos con código (63 impresos + G
 test('reconoce productos por código (como en la grilla y la facturación)', () => {
   assert.equal(buscarProducto('10', cfg.productos).id, 'c10');
   assert.equal(buscarProducto('43_43', cfg.productos).id, 'c43');   // así viene en la e-Factura
-  assert.equal(buscarProducto('1185/1310', cfg.productos).id, 'c1185');
+  // la servilleta 1185 ahora es la 1310: el mismo producto, se busque como se busque
+  ['1185/1310', '1185', '1310', '1310_1310'].forEach((c) => assert.equal(buscarProducto(c, cfg.productos).id, 'c1185'));
+  assert.equal(cfg.productos.find((p) => p.id === 'c1185').codigo, '1310');
 });
 
 test('reconoce productos por nombre + medida, sin importar tildes ni mayúsculas', () => {

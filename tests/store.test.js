@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sinVacios } from '../js/store.js';
+import { sinVacios, completarConfig } from '../js/store.js';
 
 // En Firebase, un set con merge que trae { items: {} } borra TODOS los productos.
 // Pasó el 2026-11-13: al cerrar la jornada (solo cambia "pasos") se borró la planilla.
@@ -21,4 +21,12 @@ test('deja null (reabrir borra el cierre) y el 0', () => {
 
 test('nada para guardar → objeto vacío', () => {
   assert.deepEqual(sinVacios({ items: {}, pasos: {} }), {});
+});
+
+test('la servilleta guardada con el código viejo (1185) pasa a 1310 sin perder su historial', () => {
+  const vieja = { productos: [{ id: 'c1185', codigo: '1185', nombre: 'Servilletas 30 × 30 (54 paq.)', foto: 'x.jpg', orden: 3 }, { id: 'c4', codigo: '4', nombre: 'Hipoclorito', foto: 'y.jpg' }] };
+  const { productos } = completarConfig(vieja);
+  assert.deepEqual(productos[0], { ...vieja.productos[0], codigo: '1310' }); // mismo id: las planillas siguen enlazadas
+  assert.deepEqual(productos[1], vieja.productos[1]);
+  assert.equal(vieja.productos[0].codigo, '1185'); // no toca lo que recibió
 });
